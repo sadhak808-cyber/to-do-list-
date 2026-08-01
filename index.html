@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskFlow — Premium Productivity Dashboard</title>
+<meta name="description" content="TaskFlow — a premium, offline, local-first to-do dashboard with calendar and live progress charts.">
+
+<!-- Fonts: Space Grotesk (display), Inter (body), JetBrains Mono (data / numerals) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ============ LOADING SCREEN ============ -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <svg class="loader-ring" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="42"></circle>
+    </svg>
+    <div class="loader-word">
+      <span>T</span><span>A</span><span>S</span><span>K</span><span>F</span><span>L</span><span>O</span><span>W</span>
+    </div>
+  </div>
+
+  <!-- ============ TOAST STACK ============ -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <div class="app" id="app">
+
+    <!-- ============ TOP BAR ============ -->
+    <header class="topbar glass">
+      <div class="brand">
+        <span class="brand-mark">◆</span>
+        <div class="brand-text">
+          <h1>TaskFlow</h1>
+          <p>Stay in the flow</p>
+        </div>
+      </div>
+
+      <div class="datetime" id="datetime">
+        <span class="live-time" id="liveTime">--:--:--</span>
+        <span class="live-date" id="liveDate">Loading date…</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="icon-btn ripple" id="notifBtn" title="Enable due-date alerts" aria-label="Enable notifications">🔔</button>
+        <button class="icon-btn ripple" id="exportBtn" title="Export tasks as JSON" aria-label="Export tasks">⭳</button>
+        <button class="icon-btn ripple" id="importBtn" title="Import tasks from JSON" aria-label="Import tasks">⭱</button>
+        <input type="file" id="importFile" accept="application/json" hidden>
+        <button class="icon-btn ripple" id="themeToggle" title="Toggle light / dark mode" aria-label="Toggle theme">🌙</button>
+      </div>
+    </header>
+
+    <main class="layout">
+
+      <!-- ============ LEFT: TASK PANEL ============ -->
+      <section class="panel tasks-panel glass" aria-label="Tasks">
+
+        <form class="add-task-form" id="addTaskForm">
+          <input type="text" id="taskInput" class="task-input" placeholder="What needs to get done? (press N to focus)" maxlength="140" autocomplete="off" required>
+          <div class="add-task-row">
+            <select id="taskPriority" title="Priority" aria-label="Priority">
+              <option value="low">🟢 Low</option>
+              <option value="medium" selected>🟡 Medium</option>
+              <option value="high">🔴 High</option>
+            </select>
+            <select id="taskCategory" title="Category" aria-label="Category">
+              <option value="Study">📘 Study</option>
+              <option value="Coding">💻 Coding</option>
+              <option value="Work">💼 Work</option>
+              <option value="Personal">🌱 Personal</option>
+              <option value="Other">✨ Other</option>
+            </select>
+            <input type="date" id="taskDueDate" title="Due date" aria-label="Due date">
+            <button type="submit" class="btn-add ripple">
+              <span class="plus">＋</span> Add Task
+            </button>
+          </div>
+        </form>
+
+        <div class="controls-row">
+          <div class="search-box">
+            <span class="search-icon">⌕</span>
+            <input type="text" id="searchInput" placeholder="Search tasks…  ( / )" autocomplete="off">
+          </div>
+          <div class="filter-tabs" id="filterTabs" role="tablist">
+            <button class="filter-tab active" data-filter="all" role="tab">All</button>
+            <button class="filter-tab" data-filter="active" role="tab">Active</button>
+            <button class="filter-tab" data-filter="completed" role="tab">Completed</button>
+          </div>
+        </div>
+
+        <div class="date-filter-chip" id="dateFilterChip" hidden>
+          <span>📅 Showing tasks due <b id="dateFilterLabel"></b></span>
+          <button id="clearDateFilter" aria-label="Clear date filter">✕</button>
+        </div>
+
+        <div class="task-section">
+          <div class="task-section-header">
+            <h2>Pending <span class="count-badge" id="pendingCount">0</span></h2>
+          </div>
+          <ul class="task-list" id="pendingList"></ul>
+          <p class="empty-state" id="pendingEmpty" hidden>Nothing pending — add a task above and get into the flow ✨</p>
+        </div>
+
+        <div class="task-section">
+          <div class="task-section-header">
+            <h2>Completed <span class="count-badge" id="completedCount">0</span></h2>
+          </div>
+          <ul class="task-list completed-list" id="completedList"></ul>
+          <p class="empty-state" id="completedEmpty" hidden>Nothing completed yet — it's waiting for you.</p>
+        </div>
+      </section>
+
+      <!-- ============ RIGHT: DASHBOARD ============ -->
+      <aside class="panel dashboard-panel" aria-label="Dashboard">
+
+        <div class="stats-grid">
+          <div class="stat-card glass">
+            <span class="stat-label">Total</span>
+            <span class="stat-value" id="statTotal">0</span>
+          </div>
+          <div class="stat-card glass">
+            <span class="stat-label">Completed</span>
+            <span class="stat-value" id="statCompleted">0</span>
+          </div>
+          <div class="stat-card glass">
+            <span class="stat-label">Pending</span>
+            <span class="stat-value" id="statPending">0</span>
+          </div>
+          <div class="stat-card glass">
+            <span class="stat-label">Done Rate</span>
+            <span class="stat-value" id="statPercent">0%</span>
+          </div>
+        </div>
+
+        <div class="card glass ring-card">
+          <h3>Flow Ring</h3>
+          <div class="ring-wrap">
+            <svg viewBox="0 0 140 140" class="progress-ring">
+              <circle class="ring-track" cx="70" cy="70" r="60"></circle>
+              <circle class="ring-fill" id="ringFill" cx="70" cy="70" r="60"></circle>
+              <circle class="ring-dot" id="ringDot" cx="70" cy="10" r="4"></circle>
+            </svg>
+            <div class="ring-center">
+              <span id="ringPercent">0%</span>
+              <small>complete</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="card glass">
+          <h3>Task Breakdown</h3>
+          <div class="bar-chart" id="barChart">
+            <div class="bar-col">
+              <div class="bar-track"><div class="bar bar-total" id="barTotal"><span class="bar-val" id="barTotalVal">0</span></div></div>
+              <label>Total</label>
+            </div>
+            <div class="bar-col">
+              <div class="bar-track"><div class="bar bar-done" id="barCompleted"><span class="bar-val" id="barCompletedVal">0</span></div></div>
+              <label>Done</label>
+            </div>
+            <div class="bar-col">
+              <div class="bar-track"><div class="bar bar-left" id="barPending"><span class="bar-val" id="barPendingVal">0</span></div></div>
+              <label>Left</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card glass">
+          <h3>Weekly Activity</h3>
+          <div class="week-chart" id="weekChart"></div>
+        </div>
+
+        <div class="card glass calendar-card">
+          <div class="calendar-header">
+            <button id="prevMonth" class="icon-btn ripple" aria-label="Previous month">‹</button>
+            <h3 id="calendarTitle">Month Year</h3>
+            <button id="nextMonth" class="icon-btn ripple" aria-label="Next month">›</button>
+          </div>
+          <div class="calendar-weekdays">
+            <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+          </div>
+          <div class="calendar-grid-wrap">
+            <div class="calendar-grid" id="calendarGrid"></div>
+          </div>
+        </div>
+
+      </aside>
+    </main>
+
+    <footer class="shortcuts-hint">
+      <span><kbd>N</kbd> new task</span>
+      <span><kbd>/</kbd> search</span>
+      <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> filter</span>
+      <span><kbd>Esc</kbd> cancel</span>
+    </footer>
+  </div>
+
+  <!-- ============ TASK ITEM TEMPLATE ============ -->
+  <template id="taskTemplate">
+    <li class="task-item">
+      <div class="task-main">
+        <button class="task-check" aria-label="Toggle complete"><svg viewBox="0 0 24 24"><polyline points="4,13 9,18 20,6"></polyline></svg></button>
+        <div class="task-content">
+          <p class="task-text"></p>
+          <div class="task-meta">
+            <span class="badge priority-badge"></span>
+            <span class="badge category-badge"></span>
+            <span class="badge due-badge"></span>
+          </div>
+        </div>
+      </div>
+      <div class="task-actions">
+        <span class="drag-handle" title="Drag to reorder">⠿</span>
+        <button class="icon-btn ripple task-edit" title="Edit" aria-label="Edit task">✎</button>
+        <button class="icon-btn ripple task-delete" title="Delete" aria-label="Delete task">🗑</button>
+      </div>
+      <div class="task-edit-panel" hidden>
+        <input type="text" class="edit-text-input" maxlength="140">
+        <div class="edit-row">
+          <select class="edit-priority">
+            <option value="low">🟢 Low</option>
+            <option value="medium">🟡 Medium</option>
+            <option value="high">🔴 High</option>
+          </select>
+          <select class="edit-category">
+            <option value="Study">📘 Study</option>
+            <option value="Coding">💻 Coding</option>
+            <option value="Work">💼 Work</option>
+            <option value="Personal">🌱 Personal</option>
+            <option value="Other">✨ Other</option>
+          </select>
+          <input type="date" class="edit-due">
+        </div>
+        <div class="edit-actions">
+          <button type="button" class="btn-save ripple">Save</button>
+          <button type="button" class="btn-cancel ripple">Cancel</button>
+        </div>
+      </div>
+    </li>
+  </template>
+
+  <script src="script.js"></script>
+</body>
+</html>
